@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculator</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Configure Tailwind for class-based dark mode and custom fonts -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'Fira Code', 'monospace'],
+                    },
+                    boxShadow: {
+                        'tactile-light': '0 4px 12px -2px rgba(15, 23, 42, 0.06), 0 2px 4px -1px rgba(15, 23, 42, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.9)',
+                        'tactile-dark': '0 6px 16px -4px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.06)',
+                        'accent-glow': '0 8px 24px -4px rgba(245, 158, 11, 0.4)',
+                        'indigo-glow': '0 8px 24px -4px rgba(79, 70, 229, 0.35)',
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Load Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Tabular numerals for crisp vertical alignment */
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+        /* Custom subtle scrollbars */
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.3);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(148, 163, 184, 0.5);
+        }
+        /* Smooth tactile press micro-animation */
+        .key-press {
+            transform: scale(0.93) !important;
+            filter: brightness(0.92);
+        }
+    </style>
+</head>
+<body class="bg-[#F4F5F7] dark:bg-[#090A0F] text-slate-900 dark:text-slate-100 min-h-screen flex items-center justify-center p-3 sm:p-6 transition-colors duration-300 font-sans selection:bg-amber-500 selection:text-white relative overflow-x-hidden">
+
+    <!-- Ambient Background Glow Orbs -->
+    <div aria-hidden="true" class="fixed inset-0 overflow-hidden pointer-events-none z-0">
+        <div class="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-indigo-400/15 dark:bg-amber-500/10 blur-3xl"></div>
+        <div class="absolute -bottom-32 -right-32 w-96 h-96 rounded-full bg-amber-400/15 dark:bg-indigo-600/10 blur-3xl"></div>
+    </div>
+
+    <!-- Main Glassmorphic Calculator Container -->
+    <main id="calc-shell" class="relative z-10 w-full max-w-[440px] transition-all duration-300 ease-out bg-white/80 dark:bg-[#12141D]/85 backdrop-blur-2xl rounded-[2rem] shadow-2xl shadow-slate-300/70 dark:shadow-black/80 border border-white/80 dark:border-white/[0.08] p-5 sm:p-6 overflow-hidden">
+        
+        <!-- Top Header Bar -->
+        <header class="flex items-center justify-between gap-2 mb-4">
+            <!-- Prominent Title: Calculator -->
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-600 to-indigo-700 dark:from-amber-400 dark:to-amber-600 flex items-center justify-center shadow-md shadow-indigo-500/20 dark:shadow-amber-500/20">
+                    <svg class="w-4 h-4 text-white dark:text-slate-950" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+                    </svg>
+                </div>
+                <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white">Calculator</h1>
+            </div>
+
+            <!-- Utility Controls: Mode, Locale Format, History Drawer, Theme -->
+            <div class="flex items-center gap-1.5">
+                <!-- Standard / Scientific Segmented Pill -->
+                <div class="flex items-center bg-slate-200/70 dark:bg-slate-800/80 p-0.5 rounded-xl border border-slate-300/50 dark:border-white/5" role="group" aria-label="Calculator Mode">
+                    <button id="mode-std-btn" type="button" class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm transition-all">Std</button>
+                    <button id="mode-sci-btn" type="button" class="px-2.5 py-1 text-xs font-semibold rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition-all">Sci</button>
+                </div>
+
+                <!-- Number Format Toggle (IN vs INTL) -->
+                <button id="locale-toggle-btn" type="button" title="Switch Number Formatting (Indian 1,00,000 / International 100,000)" class="px-2 py-1.5 rounded-xl text-[11px] font-mono font-semibold bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:bg-slate-200/80 dark:hover:bg-slate-700 border border-slate-200/70 dark:border-white/5 transition-all active:scale-95">
+                    IN
+                </button>
+
+                <!-- Slide-Out History Drawer Button -->
+                <button id="history-toggle-btn" type="button" title="Calculation History" aria-label="Open Calculation History" class="relative p-2 rounded-xl bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:bg-slate-200/80 dark:hover:bg-slate-700 border border-slate-200/70 dark:border-white/5 transition-all active:scale-95">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    <span id="history-badge" class="hidden absolute -top-1 -right-1 w-2 h-2 rounded-full bg-indigo-600 dark:bg-amber-400"></span>
+                </button>
+
+                <!-- Dark / Light Theme Switcher -->
+                <button id="theme-toggle-btn" type="button" title="Toggle Theme" aria-label="Toggle Dark or Light Mode" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800/80 text-indigo-600 dark:text-amber-400 hover:bg-slate-200/80 dark:hover:bg-slate-700 border border-slate-200/70 dark:border-white/5 transition-all active:scale-95">
+                    <svg class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>
+                    </svg>
+                    <svg class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- Display Screen -->
+        <section aria-label="Display" class="group relative bg-slate-100/90 dark:bg-[#0B0D13] rounded-2xl p-4 sm:p-5 mb-5 border border-slate-200/80 dark:border-white/[0.06] shadow-inner flex flex-col justify-between min-h-[132px] overflow-hidden">
+            
+            <!-- Top Row inside Display: Angle Mode Badge (in Sci) + Copy Result Button -->
+            <div class="flex items-center justify-between w-full mb-1">
+                <div class="flex items-center gap-2">
+                    <button id="angle-toggle-btn" type="button" class="hidden text-[11px] font-mono font-semibold px-2 py-0.5 rounded-md bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-amber-400 hover:opacity-80 transition-opacity">
+                        DEG
+                    </button>
+                    <!-- Toast Notification -->
+                    <span id="toast-msg" class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-indigo-600 dark:bg-amber-500 text-white dark:text-slate-950 font-semibold opacity-0 -translate-y-1 pointer-events-none transition-all duration-200">
+                        Copied to clipboard
+                    </span>
+                </div>
+
+                <!-- One-Click Copy Result Button -->
+                <button id="copy-btn" type="button" title="Copy Result" aria-label="Copy current result" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 dark:text-slate-500 dark:hover:text-amber-400 hover:bg-slate-200/60 dark:hover:bg-slate-800/80 transition-all active:scale-90">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Live Expression Preview -->
+            <div id="expression-display" class="w-full text-right font-mono tabular-nums text-slate-400 dark:text-slate-500 text-sm sm:text-base h-6 overflow-x-auto whitespace-nowrap scrollbar-none tracking-wide"></div>
+
+            <!-- Main Auto-Scaling Result Display -->
+            <div id="result-display" class="w-full text-right font-mono tabular-nums font-bold text-slate-900 dark:text-white text-4xl sm:text-5xl tracking-tight mt-1 overflow-x-auto whitespace-nowrap">0</div>
+        </section>
+
+        <!-- Keypad Wrapper: Responsive Grid (4 cols in Std, 7 cols on desktop or stacked in Sci) -->
+        <div id="keypad-container" class="grid grid-cols-1 gap-3">
+            
+            <!-- Scientific Keys Panel (Hidden in Standard Mode) -->
+            <div id="scientific-panel" class="hidden grid-cols-5 gap-2 sm:gap-2.5 pb-1 border-b border-slate-200/70 dark:border-white/[0.06]">
+                <button data-sci="sin" class="calc-btn h-11 rounded-xl font-mono text-xs sm:text-sm font-medium bg-slate-100/90 dark:bg-[#191C26] text-slate-700 dark:text-slate-300 hover:bg-slate-200/80 dark:hover:bg-[#222634] shadow-tactile-light dark:shadow-tactile-dark transition-all select-none">sin</button>
+                <button data-sci="cos" class="calc-btn h-11 rounded-xl font-mono text-xs sm:text-sm font-medium bg-slate-100/90 dark:bg-[#191C26] text-slate-700 dark:text-slate-300 hover:bg-slate-200/80 dark:hover:bg-[#222634] shadow-tactile-light dark:shadow-tactile-dark transition-all select-none">cos</button>
+                <button data-sci="tan" class="calc-btn h-11 rounded-xl font-mono text-xs sm:text-sm font-medium bg-slate-100/90 dark:bg-[#191C26] text-slate-700 dark:text-slate-300 hover:bg-slate-200/80 dark:hover:bg-[#222634] shadow-tactile-light dark:shadow-tactile-dark transition-all select-none">tan</button>
+                <button data-sci="log" class="calc-btn h-11 rounded-xl font-mono text-xs sm:text-sm font-medium bg-slate-100/90 dark:bg-[#191C26] text-slate-700 dark:text-slate-300 hover:bg-slate-200/80 dark:hover:bg-[#222634] shadow-tactile-light dark:shadow-tactile-dark transition-all select-none">log</button>
+                <button data-sci="ln" class="calc-btn h-11 rounded-xl font-mono text-xs sm:text-sm font-medium bg-slate-100/90 dark:bg-[#191C26] text-slate-700 dark:text-slate-300 hover:bg-slate-200/80 dark:hover:bg-[#222634] shadow-tactile-light dark:shadow-tactile-dark transition-all select-none">ln</button>
+
+                <button data-sci="sqrt" class="calc-btn h-11 rounded-xl font-mono text-xs sm:text-sm font-medium bg-slate-100/90 dark:bg-[#191C26] text-slate-700 dark:text-slate-300 hover:bg-slate-200/80 dark:hover:bg-[#222634] shadow-tactile-light dark:shadow-tactile-dark transition-all select-none">&radic;x</button>
+                <button data-sci="pow" class="calc-btn h-11 rounded-xl font-mono text-xs sm:text-sm font-medium bg-slate-100/90 dark:bg-[#191C26] text-slate-700 dark:text-slate-300 hover:bg-slate-200/80 dark:hover:bg-[#222634] shadow-tactile-light dark:shadow-tactile-dark transition-all select-none">x<sup>y</sup></button>
+                <button data-sci="pi" class="calc-btn h-11 rounded-xl font-mono text-xs sm:text-sm font-medium bg-slate-100/90 dark:bg-[#191C26] text-slate-700 dark:text-slate-300 hover:bg-slate-200/80 dark:hover:bg-[#222634] shadow-tactile-light dark:shadow-tactile-dark transition-all select-none">&pi;</button>
+                <button data-sci="e" class="calc-btn h-11 rounded-xl font-mono text-xs sm:text-sm font-medium bg-slate-100/90 dark:bg-[#191C26] text-slate-700 dark:text-slate-300 hover:bg-slate-200/80 dark:hover:bg-[#222634] shadow-tactile-light dark:shadow-tactile-dark transition-all select-none">e</button>
+                <div class="grid grid-cols-2 gap-1.5">
+                    <button data-paren="(" class="calc-btn h-11 rounded-xl font-mono text-xs sm:text-sm font-semibold bg-slate-200/80 dark:bg-[#202431] text-slate-800 dark:text-slate-200 hover:bg-slate-300/80 dark:hover:bg-[#2A2F40] shadow-tactile-light dark:shadow-tactile-dark transition-all select-none">(</button>
+                    <button data-paren=")" class="calc-btn h-11 rounded-xl font-mono text-xs sm:text-sm font-semibold bg-slate-200/80 dark:bg-[#202431] text-slate-800 dark:text-slate-200 hover:bg-slate-300/80 dark:hover:bg-[#2A2F40] shadow-tactile-light dark:shadow-tactile-dark transition-all select-none">)</button>
+                </div>
+            </div>
+
+            <!-- Standard 4x5 Neo-Tactile Keypad -->
+            <div id="standard-keypad" class="grid grid-cols-4 gap-2.5 sm:gap-3">
+                <!-- Row 1: AC, +/-, %, ÷ -->
+                <button data-action="clear" class="calc-btn h-14 sm:h-[60px] rounded-2xl font-semibold text-base sm:text-lg bg-rose-500/10 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 shadow-tactile-light dark:shadow-tactile-dark transition-all active:scale-95 select-none">AC</button>
+                
+                <button data-action="negate" class="calc-btn h-14 sm:h-[60px] rounded-2xl font-semibold text-base sm:text-lg bg-slate-200/75 dark:bg-[#1C202B] text-slate-700 dark:text-slate-200 hover:bg-slate-300/75 dark:hover:bg-[#252A38] shadow-tactile-light dark:shadow-tactile-dark transition-all active:scale-95 select-none">&plusmn;</button>
+                
+                <button data-action="percent" class="calc-btn h-14 sm:h-[60px] rounded-2xl font-semibold text-base sm:text-lg bg-slate-200/75 dark:bg-[#1C202B] text-slate-700 dark:text-slate-200 hover:bg-slate-300/75 dark:hover:bg-[#252A38] shadow-tactile-light dark:shadow-tactile-dark transition-all active:scale-95 select-none">%</button>
+                
+                <button data-operator="/" class="calc-btn h-14 sm:h-[60px] rounded-2xl font-semibold text-xl sm:text-2xl bg-indigo-500/12 dark:bg-amber-500/15 text-indigo-600 dark:text-amber-400 hover:bg-indigo-500/20 dark:hover:bg-amber-500/25 shadow-tactile-light dark:shadow-tactile-dark transition-all active:scale-95 select-none">&divide;</button>
+
+                <!-- Row 2: 7, 8, 9, × -->
+                <button data-number="7" class="calc-btn h-14 sm:h-[60px] rounded-2xl font-mono tabular-nums font-semibold text-xl sm:text-2xl bg-white dark:bg-[#171A24] text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-[#1E222F] shadow-tactile-light dark:shadow-tactile-dark transition-all active:scale-95 select-none">7</button>
+                <button data-number="8" class="calc-btn h-14 sm:h-[60px] rounded-2xl font-mono tabular-nums font-semibold text-xl sm:text-2xl bg-white dark:bg-[#171A24] text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-[#1E222F] shadow-tactile-light dark:shadow-tactile-dark transition-all active:scale-95 select-none">8</button>
+                <button data-number="9" class="calc-btn h-14 sm:h-[60px] rounded-2xl font-mono tabular-nums font-semibold text-xl sm:text-2xl bg-white dark:bg-[#171A24] text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-[#1E222F] shadow-tactile-light dark:shadow-tactile-dark transition-all active:scale-95 select-none">9</button>
+                <button data-operator="*" class="calc-btn h-14 sm:h-[60px] rounded-2xl font-semibold text-xl sm:text-2xl bg-indigo-500/12 dark:bg-amber-500/15 text-indigo-600 dark:text-amber-400 hover:bg-indigo-500/20 dark:hover:bg-amber-500/25 shadow-tactile-light dark:shadow-tactile-dark transition-all active:scale-95 select-none">&times;</button>
+
+                <!-- Row 3: 4, 5, 6, − -->
+                <button data-number="4" class="calc-btn h-14 sm:h-[60px] rounded-2xl font-mono tabular-nums font-semibold text-xl sm:text-2xl bg-white dark:bg-[#171A24] text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-[#1E222F] shadow-tactile-light dark:shadow-tactile-dark transition-all active:scale-95 select-none">4</button>
+                <button data-number="5" class="calc-btn h-14 sm:h-[60px] rounded-2xl font-mono tabular-nums font-semibold text-xl sm:text-2xl bg-white dark:bg-[#171A24] text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-[#1E222F] shadow-tactile-light dark:shadow-tactile-dark transition-all active:scale-95 select-none">5</button>
+                <button data-number="6" class="calc-btn h-14 sm:h-[60px] rounded-2xl font-mono tabular-nums font-semibold text-xl sm:text-2xl bg-white dark:bg-[#171A24] text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-[#1E222F] shadow-tactile-light dark:shadow-tactile-dark transition-all active:scale-95 select-none">6</button>
+                <button data-operator="-" class="calc-btn h-14 sm:h-[60px] rounded-2xl font-semibold text-xl sm:text-2xl bg-indigo-500/12 dark:bg-amber-500/15 text-indigo-600 dark:text-amber-400 hover:bg-indigo-500/20 dark:hover:bg-amber-500/25 shadow-tactile-light dark:shadow-tactile-dark transition-all active:scale-95 select-none">&minus;</button>
+
+                <!-- Row 4: 1, 2, 3, + -->
+                <button data-number="1" class="calc-btn h-14 sm:h-[60px] rounded-2xl font-mono tabular-nums font-semibold text-xl sm:text-2xl bg-white dark:bg-[#171A24] text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-[#1E222F] shadow-tactile-light dark:shadow-tactile-dark transition-all active:scale-95 select-none">1</button>
+                <button data-number="2" class="calc-btn h-14 sm:h-[60px] rounded-2xl font-mono tabular-nums font-semibold text-xl sm:text-2xl bg-white dark:bg-[#171A24] text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-[#1E222F] shadow-tactile-light dark:shadow-tactile-dark transition-all active:scale-95 select-none">2</button>
+                <button data-number="3" class="calc-btn h-14 sm:h-[60px] rounded-2xl font-mono tabular-nums font-semibold text-xl sm:text-2xl bg-white dark:bg-[#171A24] text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-[#1E222F] shadow-tactile-light dark:shadow-tactile-dark transition-all active:scale-95 select-none">3</button>
+                <button data-operator="+" class="calc-btn h-14 sm:h-[60px] rounded-2xl font-semibold text-xl sm:text-2xl bg-indigo-500/12 dark:bg-amber-500/15 text-indigo-600 dark:text-amber-400 hover:bg-indigo-500/20 dark:hover:bg-amber-500/25 shadow-tactile-light dark:shadow-tactile-dark transition-all active:scale-95 select-none">+</button>
+
+                <!-- Row 5: 0, Decimal, Backspace, Equals -->
+                <button data-number="0" class="calc-btn h-14 sm:h-[60px] rounded-2xl font-mono tabular-nums font-semibold text-xl sm:text-2xl bg-white dark:bg-[#171A24] text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-[#1E222F] shadow-tactile-light dark:shadow-tactile-dark transition-all active:scale-95 select-none">0</button>
+                <button data-number="." class="calc-btn h-14 sm:h-[60px] rounded-2xl font-mono font-semibold text-xl sm:text-2xl bg-white dark:bg-[#171A24] text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-[#1E222F] shadow-tactile-light dark:shadow-tactile-dark transition-all active:scale-95 select-none">.</button>
+                
+                <button data-action="backspace" aria-label="Backspace" class="calc-btn h-14 sm:h-[60px] rounded-2xl font-semibold text-lg bg-white dark:bg-[#171A24] text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#1E222F] shadow-tactile-light dark:shadow-tactile-dark transition-all active:scale-95 flex items-center justify-center select-none">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2M3 12l6.414 6.414a2 2 0 001.414.586H19a2 2 0 002-2V7a2 2 0 00-2-2h-8.172a2 2 0 00-1.414.586L3 12z"></path>
+                    </svg>
+                </button>
+                
+                <button data-action="equals" class="calc-btn h-14 sm:h-[60px] rounded-2xl font-semibold text-2xl bg-indigo-600 hover:bg-indigo-500 dark:bg-amber-500 dark:hover:bg-amber-400 text-white dark:text-slate-950 shadow-indigo-glow dark:shadow-accent-glow transition-all active:scale-95 select-none">=</button>
+            </div>
+        </div>
+
+        <!-- Slide-Out Calculation History Drawer (Overlays inside the calculator card cleanly) -->
+        <aside id="history-drawer" aria-label="Calculation History" class="absolute inset-0 z-30 bg-white/95 dark:bg-[#12141D]/95 backdrop-blur-2xl p-5 sm:p-6 flex flex-col justify-between translate-y-full opacity-0 pointer-events-none transition-all duration-300 ease-out">
+            <div class="flex flex-col h-full overflow-hidden">
+                <!-- Drawer Header -->
+                <div class="flex items-center justify-between pb-4 border-b border-slate-200/80 dark:border-white/[0.08]">
+                    <div class="flex items-center gap-2">
+                        <svg class="w-4 h-4 text-indigo-600 dark:text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        <h2 class="text-base font-bold text-slate-900 dark:text-white">Calculation History</h2>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button id="clear-history-btn" type="button" class="text-xs font-semibold text-rose-500 hover:text-rose-600 dark:text-rose-400 px-2.5 py-1.5 rounded-xl hover:bg-rose-500/10 transition-colors">
+                            Clear
+                        </button>
+                        <button id="close-history-btn" type="button" aria-label="Close History" class="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- History Items List -->
+                <div id="history-list" class="flex-1 overflow-y-auto py-4 space-y-2.5 pr-1">
+                    <div id="history-empty" class="h-full flex flex-col items-center justify-center text-center text-slate-400 dark:text-slate-500 px-4">
+                        <svg class="w-10 h-10 mb-2.5 opacity-40" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        <p class="text-sm font-medium text-slate-600 dark:text-slate-400">No history yet</p>
+                        <p class="text-xs mt-1">Completed calculations will appear here. Tap any entry to restore it.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Keyboard Shortcuts Footer -->
+            <div class="pt-3 border-t border-slate-200/80 dark:border-white/[0.08] flex items-center justify-between text-[11px] text-slate-400 dark:text-slate-500">
+                <span>Physical keyboard ready</span>
+                <div class="flex items-center gap-1.5 font-mono">
+                    <kbd class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300">Enter</kbd>
+                    <span>=</span>
+                    <kbd class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300">Esc</kbd>
+                    <span>AC</span>
+                </div>
+            </div>
+        </aside>
+
+    </main>
+
+    <!-- Application Logic -->
+    <script>
+        /**
+         * Safe Expression Evaluator & Calculator Engine
+         * Supports standard arithmetic, scientific functions (DEG/RAD), parentheses,
+         * floating-point precision cleanup, and Indian/International formatting.
+         */
+        class CalculatorEngine {
+            constructor() {
+                this.currentInput = '0';
+                this.expressionTokens = []; // Stores evaluated/pending expression tokens
+                this.isDegree = true;
+                this.locale = 'en-IN'; // 'en-IN' (Indian) or 'en-US' (International)
+                this.justEvaluated = false;
+                this.history = [];
+            }
+
+            // Reset state
+            clear() {
+                this.currentInput = '0';
+                this.expressionTokens = [];
+                this.justEvaluated = false;
+            }
+
+            // Delete last digit or token
+            backspace() {
+                if (this.currentInput === 'Error' || this.justEvaluated) {
+                    this.clear();
+                    return;
+                }
+                if (this.currentInput.length === 1 || (this.currentInput.length === 2 && this.currentInput.startsWith('-'))) {
+                    this.currentInput = '0';
+                } else {
+                    this.currentInput = this.currentInput.slice(0, -1);
+                }
+            }
+
+            // Toggle positive/negative sign
+            negate() {
+                if (this.currentInput === 'Error' || this.currentInput === '0') return;
+                if (this.currentInput.startsWith('-')) {
+                    this.currentInput = this.currentInput.slice(1);
+                } else {
+                    this.currentInput = '-' + this.currentInput;
+                }
+                this.justEvaluated = false;
+            }
+
+            // Percentage handler
+            percent() {
+                if (this.currentInput === 'Error') return;
+                const val = parseFloat(this.currentInput);
+                if (isNaN(val)) return;
+
+                // Contextual percentage when adding or subtracting
+                if (this.expressionTokens.length >= 2) {
+                    const lastOp = this.expressionTokens[this.expressionTokens.length - 1];
+                    const prevVal = parseFloat(this.expressionTokens[this.expressionTokens.length - 2]);
+                    if ((lastOp === '+' || lastOp === '-') && !isNaN(prevVal)) {
+                        this.currentInput = this.cleanFloat((prevVal * val) / 100).toString();
+                        this.justEvaluated = false;
+                        return;
+                    }
+                }
+                this.currentInput = this.cleanFloat(val / 100).toString();
+                this.justEvaluated = false;
+            }
+
+            // Append digit or decimal
+            appendNumber(char) {
+                if (this.currentInput === 'Error' || this.justEvaluated) {
+                    this.currentInput = char === '.' ? '0.' : char;
+                    if (this.justEvaluated) {
+                        this.expressionTokens = [];
+                    }
+                    this.justEvaluated = false;
+                    return;
+                }
+
+                if (char === '.' && this.currentInput.includes('.')) return;
+
+                if (this.currentInput === '0' && char !== '.') {
+                    this.currentInput = char;
+                } else {
+                    if (this.currentInput.replace(/[^0-9]/g, '').length >= 15) return;
+                    this.currentInput += char;
+                }
+            }
+
+            // Append binary operator (+, -, *, /, ^)
+            appendOperator(op) {
+                if (this.currentInput === 'Error') return;
+
+                if (this.justEvaluated) {
+                    this.expressionTokens = [this.currentInput, op];
+                    this.justEvaluated = false;
+                    this.currentInput = '0';
+                    return;
+                }
+
+                // If user just pressed an operator and switches to another operator
+                const lastToken = this.expressionTokens[this.expressionTokens.length - 1];
+                if (this.currentInput === '0' && ['+', '-', '*', '/', '^'].includes(lastToken) && !this.userTypedZero) {
+                    this.expressionTokens[this.expressionTokens.length - 1] = op;
+                    return;
+                }
+
+                // If last token is closing parenthesis ')', just push operator
+                if (lastToken === ')') {
+                    this.expressionTokens.push(op);
+                } else {
+                    this.expressionTokens.push(this.currentInput, op);
+                }
+                this.currentInput = '0';
+            }
+
+            // Handle parentheses '(' and ')'
+            appendParenthesis(paren) {
+                if (this.currentInput === 'Error') this.clear();
+
+                if (paren === '(') {
+                    if (this.justEvaluated) {
+                        this.expressionTokens = ['('];
+                        this.currentInput = '0';
+                        this.justEvaluated = false;
+                        return;
+                    }
+                    const lastToken = this.expressionTokens[this.expressionTokens.length - 1];
+                    // Implicit multiplication if preceded by a number or ')'
+                    if (lastToken === ')' || (this.currentInput !== '0' && this.expressionTokens.length === 0)) {
+                        if (this.currentInput !== '0') {
+                            this.expressionTokens.push(this.currentInput, '*', '(');
+                            this.currentInput = '0';
+                        } else {
+                            this.expressionTokens.push('*', '(');
+                        }
+                    } else {
+                        this.expressionTokens.push('(');
+                    }
+                } else if (paren === ')') {
+                    // Only allow ')' if there is a matching '('
+                    const openCount = this.expressionTokens.filter(t => t === '(').length;
+                    const closeCount = this.expressionTokens.filter(t => t === ')').length;
+                    if (openCount <= closeCount) return;
+
+                    const lastToken = this.expressionTokens[this.expressionTokens.length - 1];
+                    if (lastToken !== ')') {
+                        this.expressionTokens.push(this.currentInput, ')');
+                    } else {
+                        this.expressionTokens.push(')');
+                    }
+                    this.currentInput = '0';
+                }
+            }
+
+            // Apply scientific functions or constants
+            applyScientific(fn) {
+                if (this.currentInput === 'Error') this.clear();
+
+                if (fn === 'pi') {
+                    this.currentInput = this.cleanFloat(Math.PI).toString();
+                    this.justEvaluated = false;
+                    return;
+                }
+                if (fn === 'e') {
+                    this.currentInput = this.cleanFloat(Math.E).toString();
+                    this.justEvaluated = false;
+                    return;
+                }
+                if (fn === 'pow') {
+                    this.appendOperator('^');
+                    return;
+                }
+
+                const val = parseFloat(this.currentInput);
+                if (isNaN(val)) return;
+
+                let res;
+                const toRad = (deg) => (deg * Math.PI) / 180;
+
+                switch (fn) {
+                    case 'sin':
+                        res = this.isDegree ? Math.sin(toRad(val)) : Math.sin(val);
+                        break;
+                    case 'cos':
+                        res = this.isDegree ? Math.cos(toRad(val)) : Math.cos(val);
+                        break;
+                    case 'tan':
+                        if (this.isDegree && Math.abs(val % 180) === 90) {
+                            this.currentInput = 'Error';
+                            return;
+                        }
+                        res = this.isDegree ? Math.tan(toRad(val)) : Math.tan(val);
+                        break;
+                    case 'log':
+                        if (val <= 0) { this.currentInput = 'Error'; return; }
+                        res = Math.log10(val);
+                        break;
+                    case 'ln':
+                        if (val <= 0) { this.currentInput = 'Error'; return; }
+                        res = Math.log(val);
+                        break;
+                    case 'sqrt':
+                        if (val < 0) { this.currentInput = 'Error'; return; }
+                        res = Math.sqrt(val);
+                        break;
+                    default:
+                        return;
+                }
+
+                this.currentInput = this.cleanFloat(res).toString();
+                this.justEvaluated = true;
+            }
+
+            // Evaluate full expression using Shunting-Yard algorithm (safe, no eval())
+            evaluate() {
+                if (this.currentInput === 'Error') return;
+
+                let tokens = [...this.expressionTokens];
+                const lastToken = tokens[tokens.length - 1];
+
+                if (lastToken !== ')') {
+                    tokens.push(this.currentInput);
+                }
+
+                // Auto-close any unclosed parentheses
+                const openCount = tokens.filter(t => t === '(').length;
+                const closeCount = tokens.filter(t => t === ')').length;
+                for (let i = 0; i < openCount - closeCount; i++) {
+                    tokens.push(')');
+                }
+
+                if (tokens.length < 3 && !tokens.includes('(')) return;
+
+                const humanExpr = this.formatTokensForDisplay(tokens);
+
+                try {
+                    const result = this.computeRPN(this.toRPN(tokens));
+                    if (!isFinite(result) || isNaN(result)) {
+                        this.currentInput = 'Error';
+                    } else {
+                        const cleanRes = this.cleanFloat(result);
+                        this.currentInput = cleanRes.toString();
+                        this.history.unshift({ expression: humanExpr, result: cleanRes.toString() });
+                        if (this.history.length > 30) this.history.pop();
+                    }
+                } catch (err) {
+                    this.currentInput = 'Error';
+                }
+
+                this.expressionTokens = [];
+                this.justEvaluated = true;
+            }
+
+            // Convert infix tokens to Reverse Polish Notation (Shunting-Yard)
+            toRPN(tokens) {
+                const output = [];
+                const ops = [];
+                const precedence = { '+': 1, '-': 1, '*': 2, '/': 2, '^': 3 };
+                const rightAssoc = { '^': true };
+
+                for (const token of tokens) {
+                    if (!isNaN(parseFloat(token))) {
+                        output.push(parseFloat(token));
+                    } else if (token in precedence) {
+                        while (
+                            ops.length &&
+                            ops[ops.length - 1] in precedence &&
+                            ((rightAssoc[token] && precedence[token] < precedence[ops[ops.length - 1]]) ||
+                                (!rightAssoc[token] && precedence[token] <= precedence[ops[ops.length - 1]]))
+                        ) {
+                            output.push(ops.pop());
+                        }
+                        ops.push(token);
+                    } else if (token === '(') {
+                        ops.push(token);
+                    } else if (token === ')') {
+                        while (ops.length && ops[ops.length - 1] !== '(') {
+                            output.push(ops.pop());
+                        }
+                        ops.pop();
+                    }
+                }
+                while (ops.length) {
+                    output.push(ops.pop());
+                }
+                return output;
+            }
+
+            // Evaluate RPN stack
+            computeRPN(rpn) {
+                const stack = [];
+                for (const token of rpn) {
+                    if (typeof token === 'number') {
+                        stack.push(token);
+                    } else {
+                        const b = stack.pop();
+                        const a = stack.pop();
+                        switch (token) {
+                            case '+': stack.push(a + b); break;
+                            case '-': stack.push(a - b); break;
+                            case '*': stack.push(a * b); break;
+                            case '/':
+                                if (b === 0) throw new Error('Division by zero');
+                                stack.push(a / b);
+                                break;
+                            case '^': stack.push(Math.pow(a, b)); break;
+                        }
+                    }
+                }
+                return stack[0];
+            }
+
+            // Eliminate floating point noise (e.g., 0.1 + 0.2 -> 0.3)
+            cleanFloat(num) {
+                if (!isFinite(num)) return 'Error';
+                const rounded = Math.round((num + Number.EPSILON) * 1e11) / 1e11;
+                return Object.is(rounded, -0) ? 0 : rounded;
+            }
+
+            // Format number with Indian (en-IN) or International (en-US) grouping
+            formatNumber(numStr) {
+                if (numStr === 'Error') return 'Error';
+                const str = numStr.toString();
+                if (str.includes('e')) return str; // Scientific notation fallback for huge numbers
+
+                const isNeg = str.startsWith('-');
+                const unsigned = isNeg ? str.slice(1) : str;
+                const [intPart, decPart] = unsigned.split('.');
+
+                const intNum = parseInt(intPart, 10);
+                const formattedInt = isNaN(intNum) ? '0' : intNum.toLocaleString(this.locale);
+
+                const prefix = isNeg ? '-' : '';
+                return decPart !== undefined ? `${prefix}${formattedInt}.${decPart}` : `${prefix}${formattedInt}`;
+            }
+
+            // Format expression tokens nicely for the top preview line
+            formatTokensForDisplay(tokens = this.expressionTokens) {
+                const symbolMap = { '+': '+', '-': '−', '*': '×', '/': '÷', '^': '^' };
+                return tokens
+                    .map(t => {
+                        if (symbolMap[t]) return symbolMap[t];
+                        if (t === '(' || t === ')') return t;
+                        return this.formatNumber(t);
+                    })
+                    .join(' ');
+            }
+        }
+
+        // UI Controller
+        document.addEventListener('DOMContentLoaded', () => {
+            const engine = new CalculatorEngine();
+
+            // DOM Elements
+            const expressionEl = document.getElementById('expression-display');
+            const resultEl = document.getElementById('result-display');
+            const modeStdBtn = document.getElementById('mode-std-btn');
+            const modeSciBtn = document.getElementById('mode-sci-btn');
+            const scientificPanel = document.getElementById('scientific-panel');
+            const angleToggleBtn = document.getElementById('angle-toggle-btn');
+            const localeToggleBtn = document.getElementById('locale-toggle-btn');
+            const themeToggleBtn = document.getElementById('theme-toggle-btn');
+            const copyBtn = document.getElementById('copy-btn');
+            const toastMsg = document.getElementById('toast-msg');
+
+            // History Drawer Elements
+            const historyToggleBtn = document.getElementById('history-toggle-btn');
+            const closeHistoryBtn = document.getElementById('close-history-btn');
+            const clearHistoryBtn = document.getElementById('clear-history-btn');
+            const historyDrawer = document.getElementById('history-drawer');
+            const historyList = document.getElementById('history-list');
+            const historyEmpty = document.getElementById('history-empty');
+            const historyBadge = document.getElementById('history-badge');
+
+            // Update Display & Auto-Scale Typography
+            function syncUI() {
+                const formattedResult = engine.formatNumber(engine.currentInput);
+                resultEl.textContent = formattedResult;
+                expressionEl.textContent = engine.formatTokensForDisplay();
+
+                // Auto-scale result font size smoothly
+                const len = formattedResult.length;
+                resultEl.classList.remove('text-4xl', 'sm:text-5xl', 'text-3xl', 'sm:text-4xl', 'text-2xl', 'sm:text-3xl');
+                if (len > 15) {
+                    resultEl.classList.add('text-2xl', 'sm:text-3xl');
+                } else if (len > 11) {
+                    resultEl.classList.add('text-3xl', 'sm:text-4xl');
+                } else {
+                    resultEl.classList.add('text-4xl', 'sm:text-5xl');
+                }
+
+                // Auto-scroll displays to the right
+                resultEl.scrollLeft = resultEl.scrollWidth;
+                expressionEl.scrollLeft = expressionEl.scrollWidth;
+
+                renderHistory();
+            }
+
+            // Render History Drawer Items
+            function renderHistory() {
+                historyList.querySelectorAll('.history-entry').forEach(el => el.remove());
+
+                if (engine.history.length === 0) {
+                    historyEmpty.classList.remove('hidden');
+                    historyBadge.classList.add('hidden');
+                    return;
+                }
+
+                historyEmpty.classList.add('hidden');
+                historyBadge.classList.remove('hidden');
+
+                engine.history.forEach(item => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'history-entry w-full text-right p-3.5 rounded-2xl bg-slate-100/80 dark:bg-slate-800/60 hover:bg-indigo-50 dark:hover:bg-amber-500/10 border border-slate-200/60 dark:border-white/5 transition-all flex flex-col items-end group';
+
+                    const exprSpan = document.createElement('span');
+                    exprSpan.className = 'text-xs font-mono tabular-nums text-slate-400 dark:text-slate-500 group-hover:text-indigo-600 dark:group-hover:text-amber-400 transition-colors';
+                    exprSpan.textContent = `${item.expression} =`;
+
+                    const resSpan = document.createElement('span');
+                    resSpan.className = 'text-lg font-mono tabular-nums font-bold text-slate-800 dark:text-slate-100 mt-0.5';
+                    resSpan.textContent = engine.formatNumber(item.result);
+
+                    btn.appendChild(exprSpan);
+                    btn.appendChild(resSpan);
+
+                    btn.addEventListener('click', () => {
+                        engine.currentInput = item.result;
+                        engine.justEvaluated = false;
+                        closeDrawer();
+                        syncUI();
+                    });
+
+                    historyList.appendChild(btn);
+                });
+            }
+
+            // Mode Switcher: Standard vs Scientific
+            function setScientificMode(isSci) {
+                if (isSci) {
+                    scientificPanel.classList.remove('hidden');
+                    scientificPanel.classList.add('grid');
+                    angleToggleBtn.classList.remove('hidden');
+
+                    modeSciBtn.className = 'px-2.5 py-1 text-xs font-semibold rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm transition-all';
+                    modeStdBtn.className = 'px-2.5 py-1 text-xs font-semibold rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition-all';
+                } else {
+                    scientificPanel.classList.add('hidden');
+                    scientificPanel.classList.remove('grid');
+                    angleToggleBtn.classList.add('hidden');
+
+                    modeStdBtn.className = 'px-2.5 py-1 text-xs font-semibold rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm transition-all';
+                    modeSciBtn.className = 'px-2.5 py-1 text-xs font-semibold rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition-all';
+                }
+            }
+
+            modeStdBtn.addEventListener('click', () => setScientificMode(false));
+            modeSciBtn.addEventListener('click', () => setScientificMode(true));
+
+            // DEG / RAD Toggle
+            angleToggleBtn.addEventListener('click', () => {
+                engine.isDegree = !engine.isDegree;
+                angleToggleBtn.textContent = engine.isDegree ? 'DEG' : 'RAD';
+            });
+
+            // Indian (IN) / International (INTL) Number Formatting Toggle
+            localeToggleBtn.addEventListener('click', () => {
+                engine.locale = engine.locale === 'en-IN' ? 'en-US' : 'en-IN';
+                localeToggleBtn.textContent = engine.locale === 'en-IN' ? 'IN' : 'INTL';
+                syncUI();
+            });
+
+            // Theme Switcher
+            themeToggleBtn.addEventListener('click', () => {
+                document.documentElement.classList.toggle('dark');
+            });
+
+            // History Drawer Controls
+            function openDrawer() {
+                historyDrawer.classList.remove('translate-y-full', 'opacity-0', 'pointer-events-none');
+            }
+            function closeDrawer() {
+                historyDrawer.classList.add('translate-y-full', 'opacity-0', 'pointer-events-none');
+            }
+
+            historyToggleBtn.addEventListener('click', openDrawer);
+            closeHistoryBtn.addEventListener('click', closeDrawer);
+            clearHistoryBtn.addEventListener('click', () => {
+                engine.history = [];
+                syncUI();
+            });
+
+            // Copy Result Toast Notification
+            copyBtn.addEventListener('click', () => {
+                if (engine.currentInput === 'Error') return;
+                const temp = document.createElement('textarea');
+                temp.value = engine.currentInput;
+                document.body.appendChild(temp);
+                temp.select();
+                try {
+                    document.execCommand('copy');
+                    toastMsg.classList.remove('opacity-0', '-translate-y-1');
+                    setTimeout(() => {
+                        toastMsg.classList.add('opacity-0', '-translate-y-1');
+                    }, 1500);
+                } catch (e) {
+                    console.error('Copy failed', e);
+                }
+                document.body.removeChild(temp);
+            });
+
+            // Keypad Click Event Delegation
+            document.getElementById('keypad-container').addEventListener('click', (e) => {
+                const btn = e.target.closest('button');
+                if (!btn) return;
+
+                if (btn.dataset.number !== undefined) {
+                    engine.userTypedZero = btn.dataset.number === '0';
+                    engine.appendNumber(btn.dataset.number);
+                } else if (btn.dataset.operator !== undefined) {
+                    engine.userTypedZero = false;
+                    engine.appendOperator(btn.dataset.operator);
+                } else if (btn.dataset.sci !== undefined) {
+                    engine.applyScientific(btn.dataset.sci);
+                } else if (btn.dataset.paren !== undefined) {
+                    engine.appendParenthesis(btn.dataset.paren);
+                } else if (btn.dataset.action === 'clear') {
+                    engine.clear();
+                } else if (btn.dataset.action === 'backspace') {
+                    engine.backspace();
+                } else if (btn.dataset.action === 'negate') {
+                    engine.negate();
+                } else if (btn.dataset.action === 'percent') {
+                    engine.percent();
+                } else if (btn.dataset.action === 'equals') {
+                    engine.evaluate();
+                }
+
+                syncUI();
+            });
+
+            // Physical Keyboard Shortcuts & Visual Key Highlight Feedback
+            document.addEventListener('keydown', (e) => {
+                // Close history drawer on Escape if open
+                if (e.key === 'Escape' && !historyDrawer.classList.contains('pointer-events-none')) {
+                    closeDrawer();
+                    return;
+                }
+
+                if (['/', 'Enter'].includes(e.key)) e.preventDefault();
+
+                let selector = null;
+
+                if ((e.key >= '0' && e.key <= '9') || e.key === '.') {
+                    engine.userTypedZero = e.key === '0';
+                    engine.appendNumber(e.key);
+                    selector = `[data-number="${e.key}"]`;
+                } else if (['+', '-', '*', '/', '^'].includes(e.key)) {
+                    engine.userTypedZero = false;
+                    engine.appendOperator(e.key);
+                    selector = e.key === '^' ? `[data-sci="pow"]` : `[data-operator="${e.key}"]`;
+                } else if (e.key === '(' || e.key === ')') {
+                    engine.appendParenthesis(e.key);
+                    selector = `[data-paren="${e.key}"]`;
+                } else if (e.key === 'Enter' || e.key === '=') {
+                    engine.evaluate();
+                    selector = `[data-action="equals"]`;
+                } else if (e.key === 'Backspace') {
+                    engine.backspace();
+                    selector = `[data-action="backspace"]`;
+                } else if (e.key === 'Escape' || e.key.toLowerCase() === 'c') {
+                    engine.clear();
+                    selector = `[data-action="clear"]`;
+                } else if (e.key === '%') {
+                    engine.percent();
+                    selector = `[data-action="percent"]`;
+                }
+
+                if (selector) {
+                    syncUI();
+                    const keyEl = document.querySelector(selector);
+                    if (keyEl) {
+                        keyEl.classList.add('key-press');
+                        setTimeout(() => keyEl.classList.remove('key-press'), 130);
+                    }
+                }
+            });
+
+            // Initial render
+            syncUI();
+        });
+    </script>
+</body>
+</html>
